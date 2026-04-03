@@ -138,7 +138,7 @@ Current implemented and integrated work includes:
 - Added revoke/introspect unit tests for method validation, invalid request handling, and success/error edge cases.
 - Integrated OAuth login verification updates and Google OAuth callback/account-linking support.
 
-![Deployed OAuth service](deliverables/D3/deployed.png)
+![Deployed OAuth service](deployed.png)
 
 The deployed OAuth service is reachable on Railway for API-level testing.
 
