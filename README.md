@@ -13,7 +13,7 @@ This gives Savi users better control over connected apps and gives external deve
 
 For final project handoff and maintenance documentation, see:
 
-- `D5_README.md`
+- `deliverables/D5/D5_README.md`
 
 ## Current MVP Snapshot
 
@@ -65,7 +65,9 @@ How it works:
 Local run instructions (demo mode):
 
 ```bash
-cd "/Users/Alex Fu/Documents/GitHub/ce/sf1"
+# from your local CE clone
+cd <path-to-ce>/sf1
+# example: cd ~/Documents/GitHub/ce/sf1
 MONGO_URI="mongodb://localhost:27017/sf1" \
 SERVER_PUBLIC_URL="http://127.0.0.1:3000" \
 PORT=3000 \
@@ -136,7 +138,7 @@ Current implemented and integrated work includes:
 - Added revoke/introspect unit tests for method validation, invalid request handling, and success/error edge cases.
 - Integrated OAuth login verification updates and Google OAuth callback/account-linking support.
 
-![Deployed OAuth service](deployed.png)
+![Deployed OAuth service](deliverables/D3/deployed.png)
 
 The deployed OAuth service is reachable on Railway for API-level testing.
 
