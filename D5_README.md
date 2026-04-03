@@ -113,7 +113,9 @@ Implementation reference:
 How to run locally (demo mode):
 
 ```bash
-cd "/Users/Alex Fu/Documents/GitHub/ce/sf1"
+# from your local CE clone
+cd <path-to-ce>/sf1
+# example: cd ~/Documents/GitHub/ce/sf1
 MONGO_URI="mongodb://localhost:27017/sf1" \
 SERVER_PUBLIC_URL="http://127.0.0.1:3000" \
 PORT=3000 \
@@ -288,6 +290,100 @@ flowchart TD
 - Data: MongoDB for OAuth/session/token-related persistence
 - CI/CD: GitHub Actions workflows in `Savi/.github/workflows/`
 - Deployment used in review: Railway (OAuth deployment URL listed above)
+
+### File Structure
+
+```
+sf1/
+├── api/
+│   ├── rpc/handlers/
+│   │   ├── register_oauth_application/       # NEW: Register 3P app
+│   │   │   ├── handler.go
+│   │   │   ├── types.go
+│   │   │   └── BUILD.bazel
+│   │   ├── get_oauth_applications/          # NEW: List developer's apps
+│   │   │   ├── handler.go
+│   │   │   ├── types.go
+│   │   │   └── BUILD.bazel
+│   │   ├── get_oauth_application/           # NEW: Get app details
+│   │   │   ├── handler.go
+│   │   │   ├── types.go
+│   │   │   └── BUILD.bazel
+│   │   ├── update_oauth_application/        # NEW: Update app
+│   │   │   ├── handler.go
+│   │   │   ├── types.go
+│   │   │   └── BUILD.bazel
+│   │   ├── delete_oauth_application/        # NEW: Delete app
+│   │   │   ├── handler.go
+│   │   │   ├── types.go
+│   │   │   └── BUILD.bazel
+│   │   ├── rotate_oauth_client_secret/      # NEW: Rotate secret
+│   │   │   ├── handler.go
+│   │   │   ├── types.go
+│   │   │   └── BUILD.bazel
+│   │   ├── get_user_oauth_apps/             # NEW: User's authorized apps
+│   │   │   ├── handler.go
+│   │   │   ├── types.go
+│   │   │   └── BUILD.bazel
+│   │   ├── revoke_user_oauth_access/        # NEW: Revoke app access
+│   │   │   ├── handler.go
+│   │   │   ├── types.go
+│   │   │   └── BUILD.bazel
+│   │   └── ...
+│   │
+│   ├── models/
+│   │   ├── user.go                          # SHARED with 1p-oauth
+│   │   ├── user_credentials.go              # SHARED with 1p-oauth
+│   │   ├── oauth_client.go                  # NEW: 3P OAuth client entity
+│   │   ├── oauth_token.go                   # NEW: 3P token entities
+│   │   ├── authorization_code.go            # EXTENDED: Support 3P clients
+│   │   └── user_consent.go                  # NEW: User consent entity
+│   │
+│   ├── oauth/                               # NEW: OAuth service package
+│   │   ├── service.go                       # OAuth business logic
+│   │   ├── client_manager.go                # Client management
+│   │   ├── token_manager.go                 # Token management
+│   │   ├── consent_manager.go               # Consent tracking
+│   │   └── BUILD.bazel
+│   │
+│   ├── scope/                               # NEW: Scope registry
+│   │   ├── registry.go                      # Scope definitions
+│   │   ├── validator.go                     # Scope validation
+│   │   └── BUILD.bazel
+│   │
+│   └── httpmw/                              # SHARED: Middleware
+│       ├── auth.go                          # Token validation
+│       └── ...
+│
+├── 1p-oauth/
+│   ├── handlers/
+│   │   ├── oauth_authorize/                 # EXTENDED: Support 3P clients
+│   │   │   ├── handler.go
+│   │   │   ├── types.go
+│   │   │   └── BUILD.bazel
+│   │   ├── oauth_token/                     # EXTENDED: Support 3P clients
+│   │   │   ├── handler.go
+│   │   │   ├── types.go
+│   │   │   └── BUILD.bazel
+│   │   ├── introspect_token/                # EXTENDED: Support 3P tokens
+│   │   │   ├── handler.go
+│   │   │   ├── types.go
+│   │   │   └── BUILD.bazel
+│   │   ├── revoke_token/                    # EXTENDED: Support 3P tokens
+│   │   │   ├── handler.go
+│   │   │   ├── types.go
+│   │   │   └── BUILD.bazel
+│   │   └── consent/                         # NEW: Consent screen
+│   │       ├── handler.go
+│   │       ├── types.go
+│   │       └── BUILD.bazel
+│   │
+│   └── templates.go                         # EXTENDED: 3P consent template
+│
+└── cfgdata/
+    └── oauth.go                              # EXTENDED: Add 3P config
+```
+
 
 ## Handoff and Ownership Notes
 
