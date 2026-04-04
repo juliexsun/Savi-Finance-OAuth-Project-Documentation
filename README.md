@@ -58,30 +58,38 @@ Why we need this:
 
 How it works:
 
-- A demo-only endpoint (`POST /auth/demo-login`) issues an authorization code without Google OTP.
-- It is disabled by default and only active when explicitly enabled by environment variables.
+- Demo login for D5 uses the `developer-dashboard` login page (not the raw `/oauth/authorize` page).
+- In partner branch `mock-login`, the dashboard shows a **Continue with Demo Account** button when demo mode is enabled.
 - Current implementation lives in partner repo branch: `https://github.com/cheapreats/ce/tree/mock-login`
 
-Local run instructions (demo mode):
+Local run instructions (developer-dashboard demo mode):
 
 ```bash
-# from your local CE clone
-cd <path-to-ce>/sf1
-# example: cd ~/Documents/GitHub/ce/sf1
-MONGO_URI="mongodb://localhost:27017/sf1" \
-SERVER_PUBLIC_URL="http://127.0.0.1:3000" \
-PORT=3000 \
-OAUTH_DEMO_LOGIN_ENABLED="true" \
-bazel --output_user_root=/tmp/bazel-no-space run //1p-oauth/cmd/server:server
+# Terminal 1: start mock RPC backend
+cd <path-to-ce>/sf1/developer-dashboard
+npm install
+node mock-rpc-server.cjs
 ```
 
-Open login page:
+```bash
+# Terminal 2: start developer dashboard (demo login enabled)
+cd <path-to-ce>/sf1/developer-dashboard
+VITE_FAKE_LOGIN_USER_ID=team1-demo \
+VITE_ENABLE_FAKE_LOGIN=true \
+VITE_API_BASE_URL=http://127.0.0.1:8080 \
+VITE_RPC_URL=http://127.0.0.1:8080/rpc \
+npm run dev -- --host 127.0.0.1 --port 5173
+```
+
+Open:
 
 ```text
-http://127.0.0.1:3000/oauth/authorize?response_type=code&client_id=savi-ios&redirect_uri=https%3A%2F%2Fapp.financesavi.com%2Fauth%2Fcallback&state=demo-state&code_challenge=demo-challenge&code_challenge_method=S256
+http://127.0.0.1:5173/login
 ```
 
-Then click **Demo Login (Bypass)**.
+Then click **Continue with Demo Account**.
+
+If `mock-rpc-server.cjs` is not running, dashboard "Backend ping status" will show unavailable/404.
 
 Representative tested endpoint:
 
@@ -233,13 +241,13 @@ Run from repository root.
 Note: this uses a Bazel cache path without spaces to avoid macOS path issues.
 
 ```bash
-cd sf1
-rm -rf /tmp/bazel-no-space
-bazel shutdown
-bazel --output_user_root=/tmp/bazel-no-space test //1p-oauth/handlers/introspect_token:introspect_token_test
-bazel --output_user_root=/tmp/bazel-no-space test //1p-oauth/handlers/revoke_token:revoke_token_test
-bazel --output_user_root=/tmp/bazel-no-space test //1p-oauth/handlers/send_login_code:send_login_code_test
-bazel --output_user_root=/tmp/bazel-no-space test //oauth:oauth_test
+cd <path-to-ce>/sf1
+BAZEL_OUT="/tmp/bazel-${USER}-no-space"
+mkdir -p "$BAZEL_OUT"
+bazel --output_user_root="$BAZEL_OUT" test //1p-oauth/handlers/introspect_token:introspect_token_test
+bazel --output_user_root="$BAZEL_OUT" test //1p-oauth/handlers/revoke_token:revoke_token_test
+bazel --output_user_root="$BAZEL_OUT" test //1p-oauth/handlers/send_login_code:send_login_code_test
+bazel --output_user_root="$BAZEL_OUT" test //oauth:oauth_test
 ```
 
 PASS if each command ends with `PASSED`.
@@ -253,6 +261,7 @@ If you do not have partner environment access:
 ## Developer Setup (Local)
 
 The implementation snapshot is in `Savi/`.
+For reproducible local run/build commands, use the partner source-of-truth repo (`ce`).
 
 Prerequisites:
 
@@ -264,30 +273,37 @@ Prerequisites:
 Setup:
 
 ```bash
-cd Savi
+# from your local CE clone
+cd <path-to-ce>
+# example: cd ~/Documents/GitHub/ce
 npm ci
 ```
 
 Build/run sf1 API server:
 
 ```bash
-cd sf1
-bazel --output_user_root=/tmp/bazel-no-space build //api/cmd/server:server
+cd <path-to-ce>/sf1
+BAZEL_OUT="/tmp/bazel-${USER}-no-space"
+mkdir -p "$BAZEL_OUT"
+bazel --output_user_root="$BAZEL_OUT" build //api/cmd/server:server
 
-# Load env vars first (if needed)
-# set -a; source ../.env; set +a
-bazel --output_user_root=/tmp/bazel-no-space run //api/cmd/server:server -- --addr :8080 --db sf1
+MONGO_URI="mongodb://localhost:27017/sf1" \
+PORT=8080 \
+bazel --output_user_root="$BAZEL_OUT" run //api/cmd/server:server
 ```
 
 Useful checks:
 
 ```bash
 # sf1 formatting check pattern used by CI
-find sf1 -type f -name '*.go' -not -path 'sf1/bazel-*/*' -not -path 'sf1/vendor/*' -print0 | xargs -0 gofmt -s -l
+cd <path-to-ce>/sf1
+BAZEL_OUT="/tmp/bazel-${USER}-no-space"
+mkdir -p "$BAZEL_OUT"
+find . -type f -name '*.go' -not -path './bazel-*/*' -not -path './vendor/*' -print0 | xargs -0 gofmt -s -l
 
 # Example targeted tests
-bazel --output_user_root=/tmp/bazel-no-space test //oauth:oauth_test
-bazel --output_user_root=/tmp/bazel-no-space test //1p-oauth/handlers/introspect_token:introspect_token_test
+bazel --output_user_root="$BAZEL_OUT" test //oauth:oauth_test
+bazel --output_user_root="$BAZEL_OUT" test //1p-oauth/handlers/introspect_token:introspect_token_test
 ```
 
 ## Continuous Integration (CI)
