@@ -104,32 +104,40 @@ Why this exists:
 
 - Our OAuth flow depends on external provider configuration (Google OAuth credentials/redirects and email delivery setup) managed by partner deployment.
 - During outages or incomplete deployment config, real Google/OTP login can fail even when server-side OAuth logic is implemented.
-- To keep demos/test reviews unblocked, we added a demo-only bypass endpoint in partner repo branch `mock-login`.
+- To keep demos/test reviews unblocked, we added a developer-dashboard demo-login path in partner repo branch `mock-login`.
 
 Implementation reference:
 
 - `https://github.com/cheapreats/ce/tree/mock-login`
 
-How to run locally (demo mode):
+How to run locally (developer-dashboard demo mode):
 
 ```bash
-# from your local CE clone
-cd <path-to-ce>/sf1
-# example: cd ~/Documents/GitHub/ce/sf1
-MONGO_URI="mongodb://localhost:27017/sf1" \
-SERVER_PUBLIC_URL="http://127.0.0.1:3000" \
-PORT=3000 \
-OAUTH_DEMO_LOGIN_ENABLED="true" \
-bazel --output_user_root=/tmp/bazel-no-space run //1p-oauth/cmd/server:server
+# Terminal 1: start mock RPC backend
+cd <path-to-ce>/sf1/developer-dashboard
+npm install
+node mock-rpc-server.cjs
 ```
 
-Authorize URL to open in browser:
+```bash
+# Terminal 2: start developer dashboard (demo login enabled)
+cd <path-to-ce>/sf1/developer-dashboard
+VITE_FAKE_LOGIN_USER_ID=team1-demo \
+VITE_ENABLE_FAKE_LOGIN=true \
+VITE_API_BASE_URL=http://127.0.0.1:8080 \
+VITE_RPC_URL=http://127.0.0.1:8080/rpc \
+npm run dev -- --host 127.0.0.1 --port 5173
+```
+
+Login URL to open in browser:
 
 ```text
-http://127.0.0.1:3000/oauth/authorize?response_type=code&client_id=savi-ios&redirect_uri=https%3A%2F%2Fapp.financesavi.com%2Fauth%2Fcallback&state=demo-state&code_challenge=demo-challenge&code_challenge_method=S256
+http://127.0.0.1:5173/login
 ```
 
-On that page, click **Demo Login (Bypass)** to continue the code/redirect flow without OTP provider dependency.
+On that page, click **Continue with Demo Account** to bypass provider dependency during demo.
+
+If `mock-rpc-server.cjs` is not running, dashboard "Backend ping status" will show unavailable/404.
 
 ## Developing the Application and Technical Documentation
 
@@ -172,39 +180,50 @@ Hardware/OS guidance (see `Savi/docs/developer_onboarding/000_os_and_hardware_re
 
 ### Local Setup
 
+Note: `Savi/` in this course repo is a synchronized snapshot for grading context.  
+For reliable local run/build/test commands, use your local clone of partner repo `ce`.
+
 Install workspace dependencies:
 
 ```bash
-cd Savi
+# from your local CE clone
+cd <path-to-ce>
+# example: cd ~/Documents/GitHub/ce
 npm ci
 ```
 
 Build/test Go services with Bazel:
 
 ```bash
-cd Savi/sf1
-bazel build //...
-bazel test //...
+cd <path-to-ce>/sf1
+BAZEL_OUT="/tmp/bazel-${USER}-no-space"
+mkdir -p "$BAZEL_OUT"
+bazel --output_user_root="$BAZEL_OUT" build //...
+bazel --output_user_root="$BAZEL_OUT" test //...
 ```
 
 Run core API server example:
 
 ```bash
-cd Savi/sf1
-bazel run //api/cmd/server:server
+cd <path-to-ce>/sf1
+BAZEL_OUT="/tmp/bazel-${USER}-no-space"
+mkdir -p "$BAZEL_OUT"
+bazel --output_user_root="$BAZEL_OUT" run //api/cmd/server:server
 ```
 
 Run backend example for dashboard RPC handlers:
 
 ```bash
-cd Savi/sf1
-bazel run //api/cmd/server:server
+cd <path-to-ce>/sf1
+BAZEL_OUT="/tmp/bazel-${USER}-no-space"
+mkdir -p "$BAZEL_OUT"
+bazel --output_user_root="$BAZEL_OUT" run //api/cmd/server:server
 ```
 
 Run Developer Dashboard frontend:
 
 ```bash
-cd Savi/sf1/developer-dashboard
+cd <path-to-ce>/sf1/developer-dashboard
 npm ci
 ```
 
@@ -223,11 +242,13 @@ $env:PORT=3000; npm run dev -- --host 0.0.0.0 --port 3000
 ### OAuth-Focused Test Commands
 
 ```bash
-cd Savi/sf1
-bazel test //oauth:oauth_test
-bazel test //1p-oauth/handlers/introspect_token:introspect_token_test
-bazel test //1p-oauth/handlers/revoke_token:revoke_token_test
-bazel test //1p-oauth/handlers/send_login_code:send_login_code_test
+cd <path-to-ce>/sf1
+BAZEL_OUT="/tmp/bazel-${USER}-no-space"
+mkdir -p "$BAZEL_OUT"
+bazel --output_user_root="$BAZEL_OUT" test //oauth:oauth_test
+bazel --output_user_root="$BAZEL_OUT" test //1p-oauth/handlers/introspect_token:introspect_token_test
+bazel --output_user_root="$BAZEL_OUT" test //1p-oauth/handlers/revoke_token:revoke_token_test
+bazel --output_user_root="$BAZEL_OUT" test //1p-oauth/handlers/send_login_code:send_login_code_test
 ```
 
 ### Configuration and Secrets Process
